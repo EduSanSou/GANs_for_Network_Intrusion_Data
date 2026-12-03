@@ -1,3 +1,6 @@
+# Branch para síntese de dados com SMOTE
+PENDÊNCIAS: Síntese de datasets sintéticos e não apenas semi-sintéticos com SMOTENC; Aproximação dos valores decimais para valores inteiros de atributos do tipo inteiro.
+
 # DGM : A Data Generative Model to Improve Minority Classes Presence in Anomaly Detection Domain
 
 This repository provides a Keras-Tensorflow implementation of an approach of generating artificial data to balance network Intrusion Benchmark datasets using Generative Adversarial Networks. Benchmarking datasets for Network Intrusion Detection : **NLS-KDD** and **UNSW-NB15**
@@ -69,4 +72,3 @@ If you use our work, please also cite the paper:
   publisher={Springer}
 }
 ```
-NEW: branch para síntese de dados com SMOTE.
