@@ -1,5 +1,6 @@
 from sklearn.preprocessing import LabelEncoder
 from imblearn.over_sampling import SMOTENC
+from category_encoders import OrdinalEncoder
 from imblearn.under_sampling import RandomUnderSampler
 from scipy.stats import norm
 import sys, warnings
@@ -43,10 +44,6 @@ x_train, y_train = train.drop(["label","attack_cat"],axis=1), train.attack_cat.v
 x = x_train.values
 y = y_train
 
-#assign probability density function for true distribution and its normalized array
-#p = norm.pdf(np.float64(np.delete(x.T, [1,2,3], 0)))
-#norm_p = p/p.sum(axis=1,keepdims=1)
-
 #create up sampling strategy
 a = {'Analysis':30000, 'Backdoor':30000, 'DoS':29331, 'Exploits':0, 'Fuzzers':0, 'Generic':0, 'Normal':0, 'Reconnaissance':0, 'Shellcode':8867, 'Worms':9870}
 print("Number of samples to be added for each class:\n", a)
@@ -70,26 +67,13 @@ new_trainx, new_y = smnc.fit_resample(x, y)
 print("x shape after oversampling:\n", new_trainx.shape)
 print("y shape after oversampling:\n", new_y.shape)
 
-#assign probability density function for estimated distribution and its normalized array
-q = norm.pdf(np.float64(np.delete(new_trainx.T, [1,2,3], 0)))
-norm_q = q/q.sum(axis=1,keepdims=1)
-
-#calculating KL divergence
-#kl_p_q = np.sum(np.where(norm_p != 0, norm_p * np.log2(norm_p/norm_q), 0))
-#print("KL Divergence value: ", kl_p_q)
-
-#calculating jensen-shannon divergence
-#m = np.sum([p,q],axis=0)
-#m = m * 0.5
-#norm_m = m/m.sum(axis=1,keepdims=1)
-#kl_p_m = np.sum(np.where(norm_p != 0, norm_p * np.log2(norm_p/norm_m), 0))
-#kl_q_m = np.sum(np.where(norm_q != 0, norm_q * np.log2(norm_q/norm_m), 0))
-#js_p_q = 0.5*kl_p_m + 0.5*kl_q_m
-#print("Jensen-Shannon Divergence value: ", js_p_q)
-
-#remove categorical columns from original and generated data
-x_num = np.delete(x, [1, 2, 3], axis=1)
-new_x_num = np.delete(new_trainx, [1, 2, 3], axis=1)
+#encoding nominal data
+categorical_features = [1,2,3]
+enc = OrdinalEncoder(cols=categorical_features)
+x_num = np.copy(x)
+new_x_num = np.copy(new_trainx)
+x_num = enc.fit_transform(x_num).to_numpy()
+new_x_num = enc.transform(new_x_num).to_numpy()
 
 #instantiate kl and js divergence arrays
 kl_por_feature = []
