@@ -12,6 +12,8 @@ from tensorflow.keras.layers import Dense, Input, concatenate, Dropout, Activati
 from tensorflow.keras import optimizers
 from collections import defaultdict
 from tensorflow.keras.utils import get_custom_objects
+from tensorflow.keras.metrics import KLDivergence
+from tensorflow.keras.layers import LeakyReLU
 
 def h_function(value):
     h_ = value
@@ -76,14 +78,22 @@ class CGAN():
         """Create the generator model G(z,l) : z -> random noise , l -> label (condition)"""
         x = concatenate([x,labels])
         x = Dense(self.min_num_neurones*self.n_layers, activation=self.activation_f)(x)
+        #x = Dense(self.min_num_neurones*self.n_layers)(x)
+        #x = LeakyReLU(alpha=0.2)(x)
         for n in range(1,self.n_layers):
             if n == 2:
                 x = Dropout(0.2)(x)
             else:
                 x = Dense(self.min_num_neurones*n, activation=self.activation_f)(x)
+                #x = Dense(self.min_num_neurones*n)(x)
+                #x = LeakyReLU(alpha=0.2)(x)
 
         x = Dense(self.min_num_neurones*self.n_layers, activation=self.activation_f)(x)
-        x = Dense(self.x_data_dim)(x)
+        #x = Dense(self.min_num_neurones*self.n_layers)(x)
+        #x = LeakyReLU(alpha=0.2)(x)
+        x = Dense(self.x_data_dim, activation=self.activation_f)(x)
+        #x = Dense(self.x_data_dim)(x)
+        #x = LeakyReLU(alpha=0.2)(x)
         x = concatenate([x,labels])
 
         return x
@@ -109,15 +119,17 @@ class CGAN():
         generator_output = self.build_generator(generator_input, labels_tensor)
 
         self.generator = Model(inputs=[generator_input, labels_tensor], outputs=[generator_output], name='generator')
-        self.generator.compile(loss='binary_crossentropy',optimizer=self.optimizer, metrics=['accuracy'])
+        #self.generator.compile(loss='binary_crossentropy',optimizer=self.optimizer, metrics=['accuracy'])
+        self.generator.compile(loss='kl_divergence',optimizer=self.optimizer, metrics=['accuracy'])
         K.set_value(self.generator.optimizer.lr,self.learning_rate)
 
-        # Create & Compile generator
+        # Create & Compile discriminator
         discriminator_model_input = Input(shape=(self.x_data_dim + self.label_dim,))
         discriminator_output = self.build_discriminator(discriminator_model_input)
 
         self.discriminator = Model(inputs=[discriminator_model_input],outputs=[discriminator_output],name='discriminator')
         self.discriminator.compile(loss='binary_crossentropy',optimizer=self.optimizer, metrics=['accuracy'])
+        #self.discriminator.compile(loss='kl_divergence',optimizer=self.optimizer, metrics=['accuracy'])
         K.set_value(self.discriminator.optimizer.lr,self.learning_rate)
 
         # Build "frozen discriminator"
@@ -134,6 +146,7 @@ class CGAN():
         combined_output = frozen_discriminator(generator_output)
         self.combined = Model(inputs = [generator_input, labels_tensor],outputs = [combined_output],name='adversarial_model')
         self.combined.compile(loss='binary_crossentropy',optimizer=self.optimizer, metrics=['accuracy'])
+        #self.combined.compile(loss='kl_divergence',optimizer=self.optimizer, metrics=['accuracy'])
         K.set_value(self.combined.optimizer.lr,self.learning_rate)
 
         # Debug 3/3: compare if trainable weights correct
