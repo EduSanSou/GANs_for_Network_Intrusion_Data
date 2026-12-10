@@ -45,7 +45,7 @@ x = x_train.values
 y = y_train
 
 #create up sampling strategy
-a = {'Analysis':30000, 'Backdoor':30000, 'DoS':29331, 'Exploits':0, 'Fuzzers':0, 'Generic':0, 'Normal':0, 'Reconnaissance':0, 'Shellcode':8867, 'Worms':9870}
+a = {'Analysis':2000, 'Backdoor':1746, 'DoS':12264, 'Exploits':33393, 'Fuzzers':18184, 'Generic':40000, 'Normal':56000, 'Reconnaissance':10491, 'Shellcode':1133, 'Worms':130}
 print("Number of samples to be added for each class:\n", a)
 val, count = np.unique(y,return_counts =True)
 current_gt = dict(zip(val , count))
@@ -56,10 +56,10 @@ print("Initial x shape:\n", x.shape)
 print("Initial y shape:\n", y.shape)
 
 #undersampling major classes
-rus = RandomUnderSampler(sampling_strategy = {label_mapping["DoS"]:10000, label_mapping["Exploits"]:10000, label_mapping["Fuzzers"]:10000,label_mapping["Generic"]:10000,label_mapping["Normal"]:10000, label_mapping["Reconnaissance"]:10000},random_state=42)
-x, y = rus.fit_resample(x,y)
-print("x shape after undersampling:\n", x.shape)
-print("y shape after undersampling:\n", y.shape)
+#rus = RandomUnderSampler(sampling_strategy = {label_mapping["DoS"]:10000, label_mapping["Exploits"]:10000, label_mapping["Fuzzers"]:10000,label_mapping["Generic"]:10000,label_mapping["Normal"]:10000, label_mapping["Reconnaissance"]:10000},random_state=42)
+#x, y = rus.fit_resample(x,y)
+#print("x shape after undersampling:\n", x.shape)
+#print("y shape after undersampling:\n", y.shape)
 
 #oversampling minor classes
 smnc = SMOTENC(categorical_features = [1,2,3], sampling_strategy = up_sampling_strategy, random_state = 42, k_neighbors = 5)
@@ -74,6 +74,10 @@ x_num = np.copy(x)
 new_x_num = np.copy(new_trainx)
 x_num = enc.fit_transform(x_num).to_numpy()
 new_x_num = enc.transform(new_x_num).to_numpy()
+
+#slicing new data array to select synthetic dataset
+new_x_num = new_x_num[175341:350683,:]
+new_y = new_y[175341:350683]
 
 #instantiate kl and js divergence arrays
 kl_por_feature = []
@@ -114,15 +118,15 @@ print("Average KL Divergence (bits):", np.mean(kl_por_feature))
 print("Average JS Divergence (bits):", np.mean(js_por_feature))
 
 #converting numpy array to pandas dataframe
-new_trainx_dataframe = pd.DataFrame(new_trainx, columns = ['dur','proto','service','state','spkts','dpkts','sbytes','dbytes','rate','sttl','dttl','sload','dload','sloss','dloss','sinpkt','dinpkt','sjit','djit','swin','stcpb','dtcpb','dwin','tcprtt','synack','ackdat','smean','dmean','trans_depth','response_body_len','ct_srv_src','ct_state_ttl','ct_dst_ltm','ct_src_dport_ltm','ct_dst_sport_ltm','ct_dst_src_ltm','is_ftp_login','ct_ftp_cmd','ct_flw_http_mthd','ct_src_ltm','ct_srv_dst','is_sm_ips_ports'])
+new_trainx_dataframe = pd.DataFrame(new_trainx[175341:350683,:], columns = ['dur','proto','service','state','spkts','dpkts','sbytes','dbytes','rate','sttl','dttl','sload','dload','sloss','dloss','sinpkt','dinpkt','sjit','djit','swin','stcpb','dtcpb','dwin','tcprtt','synack','ackdat','smean','dmean','trans_depth','response_body_len','ct_srv_src','ct_state_ttl','ct_dst_ltm','ct_src_dport_ltm','ct_dst_sport_ltm','ct_dst_src_ltm','is_ftp_login','ct_ftp_cmd','ct_flw_http_mthd','ct_src_ltm','ct_srv_dst','is_sm_ips_ports'])
 new_y_dataframe = pd.DataFrame(new_y, columns = ['attack_cat'])
 
 #concatenating dataframes
 new_concatenated_dataframe = pd.concat([new_trainx_dataframe, new_y_dataframe], axis=1)
 
 #save data
-with open("rus_generated_samples.txt","w") as e:
-    print(x, file=e)
+#with open("rus_generated_samples.txt","w") as e:
+    #print(x, file=e)
 
 with open("smotenc_generated_samples.txt","w") as f:
     print(new_trainx_dataframe.to_string(), file=f)
