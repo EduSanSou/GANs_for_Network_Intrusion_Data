@@ -16,8 +16,10 @@ from sklearn.decomposition import PCA
 from sklearn.preprocessing import normalize
 
 from matplotlib import pyplot as plt
-# import seaborn as sns
+import seaborn as sns
+#import umap
 # sns.set_style("darkgrid")
+from scipy.stats import ks_2samp
 
 def compare_classifiers(x_old, y_old, x_test, y_test, data_generator, label_mapping, models,cv=3):
     """Compares the perfomace of models using recall, precision & fscore. Dumps the results in .txt file"""
@@ -274,3 +276,39 @@ def plot_training_summary(filePath='',savePath='.s/imgs'):
 
     plt.savefig(os.path.join(savePath,figname+'.png'),dpi = 300)
     plt.close('all') #plt.close(fig)
+
+def plot_pairplot_umap(real_data: pd.DataFrame, synthetic_data: pd.DataFrame, kind: str = "pairplot"):
+    assert kind in ["umap", "pairplot"]
+    real_data["label"] = "real"
+    synthetic_data["label"] = "synthetic"
+    X = pd.concat((real_data, synthetic_data),ignore_index=True)
+
+    if kind == "pairplot":
+        pairplot = sns.pairplot(X, hue="label")
+        pairplot.figure.savefig('pairplot.png')
+    elif kind == "umap":
+        from scipy.sparse import csr_matrix
+        reducer = umap.UMAP()
+        embedding = reducer.fit_transform(X.drop("label", axis=1))
+        plt.scatter(
+            embedding[:, 0],
+            embedding[:, 1],
+            c=[sns.color_palette()[x] for x in X["label"].map({"real":0, "synthetic":1})],
+            s=30,
+            edgecolors="white"
+        )
+        plt.gca().set_aspect('equal', 'datalim')
+        sns.despine(top=True, right=True, left=False, bottom=False)
+    plt.close()
+
+def univariate_distributions_tests(
+  real_data: pd.DataFrame, 
+  synthetic_data: pd.DataFrame
+) -> None:
+    for col in real_data.columns:
+        if real_data[col].dtype.kind in "biufc": 
+            stat, p_value = ks_2samp(real_data[col], synthetic_data[col])
+            print(f"Column: {col}")
+            print(f"P-value: {p_value:.4f}")
+            print("Significantly different" if p_value < 0.05 else "Not significantly different")
+            print("---")
