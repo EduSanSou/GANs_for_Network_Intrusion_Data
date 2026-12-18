@@ -47,10 +47,10 @@ def main(arguments):
     #y = y_train[att_ind]
 
     #filter in class data points
-    att_ind = np.where(y_train == label_mapping["Worms"])[0]
+    att_ind = np.where(y_train == label_mapping["Fuzzers"])[0]
     x = x_train[data_cols].values[att_ind]
     y = y_train[att_ind]
-    print("Vetor de classes codificadas:\n", y)
+    print("Array of encoded classes:\n", y)
 
     # train Ml classifiers
     #print("Training classifiers : [Started]")
@@ -94,8 +94,8 @@ def main(arguments):
     with open("gan_generated_samples.txt","w") as e:
         print(new_x, file=e)
 
-    print("Cinco primeiras amostras originais:\n", x_not_scaled[0:5,:])
-    print("Cinco primeiras amostras geradas:\n", new_x[0:5,:])
+    print("First five original samples:\n", x_not_scaled[0:5,:])
+    print("First five synthetic samples:\n", new_x[0:5,:])
 
     #converting numpy arrays to dataframe
     x_not_scaled_df = pd.DataFrame(x_not_scaled, columns=['proto','service','state','spkts','dpkts','sbytes','dbytes','sttl','sloss','swin','tcprtt','synack','smean','dmean','trans_depth','ct_state_ttl','ct_dst_sport_ltm','ct_dst_src_ltm','ct_srv_dst'])
@@ -192,10 +192,10 @@ def main(arguments):
         kl_por_feature.append(kl)
         js_por_feature.append(js_div)
 
-    print("Vetor de divergencia KL:\n", kl_por_feature)
-    print("Vetor de divergencia JS:\n", js_por_feature)
-    print("Average KL Divergence (bits): ", np.mean(kl_por_feature))
-    print("Average JS Divergence (bits): ", np.mean(js_por_feature))
+    print("Array of KL Divergence:\n", kl_por_feature)
+    print("Array of JS Divergence:\n", js_por_feature)
+    print("Mean of KL Divergence (bits): ", np.mean(kl_por_feature))
+    print("Mean of JS Divergence (bits): ", np.mean(js_por_feature))
     print("Median of JS Divergence: ", np.median(js_por_feature))
     print("Standard Deviation of JS Divergence: ", np.std(js_por_feature))
     print("Minimum value of JS Divergence: ", np.min(js_por_feature))
